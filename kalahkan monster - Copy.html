@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>kalahkan monster - Game Edukasi</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#0b1220; --accent:#06b6d4; --muted:#9aa7b2;
+    --win:#16a34a; --lose:#ef4444; --neutral:#f59e0b;
+    --card:#0b1220cc;
+    --ui-scale:1;
+  }
+  html,body{height:100svh;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;color:#e6eef7;background:
+    linear-gradient(180deg,#021024 0%, #062438 100%);-webkit-font-smoothing:antialiased;overflow-x:hidden;overflow-y:auto;}
+  .app{min-height:100svh;display:flex;flex-direction:column;padding:20px;box-sizing:border-box;gap:16px;margin:0 auto;width:100%;max-width:1200px;transform:scale(var(--ui-scale));transform-origin:top center;}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  header h1{font-size:20px;margin:0;color:var(--accent)}
+  .main{display:flex;gap:16px;flex:1;min-height:0;overflow:hidden}
+  .menu,.arena{background:var(--card);padding:16px;border-radius:10px;flex:1;box-shadow:0 6px 18px rgba(2,6,23,.5)}
+  .menu{max-width:360px}
+  label{display:block;font-size:13px;color:var(--muted);margin-top:10px}
+  select,button{padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,.06);background:#021627;color:#e7f8fb;font-weight:600}
+  button.primary{background:var(--accent);color:#021627}
+  .arena{display:flex;flex-direction:column;gap:12px;overflow:hidden}
+  .track{flex:1;background:linear-gradient(180deg,#081325 0,#041221 100%);padding:12px;border-radius:8px;display:flex;flex-direction:column;gap:8px}
+  .players{display:flex;gap:8px;flex:1}
+  .panel{flex:1;background:rgba(255,255,255,.02);padding:12px;border-radius:8px;display:flex;flex-direction:column;gap:8px}
+  .panel .head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .score{font-size:20px;font-weight:700;color:var(--accent)}
+  .life{height:10px;background:#0b1220;border-radius:6px;overflow:hidden;border:1px solid rgba(255,255,255,.03)}
+  .life > i{display:block;height:100%;background:linear-gradient(90deg,#ef4444,#f97316,#16a34a);width:100%}
+  .posTrack{height:70px;position:relative;background:linear-gradient(90deg,#021d30,transparent);border-radius:6px;overflow:hidden}
+  .posTrack .finishLine{position:absolute;right:10px;top:8px;bottom:8px;width:6px;background:linear-gradient(90deg,#fff,#000,#fff);border-radius:2px;opacity:0.95}
+  .posTrack .flag{position:absolute;right:-28px;top:8px;font-size:20px}
+  .bike{position:absolute;bottom:6px;transition:transform .7s ease;display:flex;align-items:center;gap:6px}
+  .bike .icon{width:42px;height:30px;background:#f8fafc;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#06202b;font-weight:700}
+  .question{font-size:20px;background:rgba(0,0,0,.25);padding:8px;border-radius:6px;color:#fff;font-weight:600;text-align:center}
+  .infoRow{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+  .calc{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}
+  .calc button{padding:8px;border-radius:6px;background:rgba(255,255,255,.02);font-weight:700;color:#dff7fb;font-size:0.95rem;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  .calc button.span-2{grid-column:span 2}
+  .inputField{background:#071a26;padding:8px;border-radius:6px;color:#dff7fb;min-height:44px;display:flex;align-items:center;justify-content:space-between}
+  .feedback{font-weight:800;font-size:14px}
+  .feedback.good{color:var(--win)} .feedback.bad{color:var(--lose)} .feedback.eq{color:var(--neutral)}
+  .controls{display:flex;gap:8px}
+  .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);z-index:40}
+  .modalCard{background:#071d26;padding:20px;border-radius:10px;text-align:center;color:#e6f7fb;max-width:420px}
+  .trophy{font-size:36px;color:#ffd54a}
+  footer{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px}
+  .small{font-size:12px;color:var(--muted)}
+  #countdown{font-size:clamp(40px,12vw,64px)!important}
+  /* Responsive */
+  @media (max-width:900px){
+    .main{flex-direction:column}
+    .menu{max-width:none}
+    .calc{grid-template-columns:repeat(4,1fr)}
+  }
+  @media (max-width:600px){
+    .app{padding:12px}
+    header h1{font-size:18px}
+    .score{font-size:18px}
+    .question{font-size:18px}
+    .calc{grid-template-columns:repeat(3,1fr)}
+    .calc button{padding:10px}
+    .bike .icon{width:36px;height:26px}
+    .posTrack{height:60px}
+    .modalCard{max-width:92vw}
+  }
+  @media (orientation:portrait){
+    .forceLandscape .app{position:fixed;top:0;left:0;width:100vh;height:100vw;transform:rotate(90deg) scale(var(--ui-scale));transform-origin:center;overflow:hidden}
+    .forceLandscape body{overflow:hidden}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>kalahkan monster 🚴‍♂️ - Game Edukasi Matematika</h1>
+  </header>
+
+  <div class="main">
+    <aside class="menu" id="menuPanel">
+      <label>Mode Permainan</label>
+      <select id="modeSelect">
+        <option value="tambah">Tambah (+)</option>
+        <option value="kurang">Kurang (-)</option>
+        <option value="kali">Kali (×)</option>
+        <option value="bagi">Bagi (÷)</option>
+        <option value="campuran">Campuran</option>
+      </select>
+
+      <label>Tingkat Kesulitan</label>
+      <select id="diffSelect">
+        <option value="pemanasan">Pemanasan (1 op, 1-digit positif — 15 soal)</option>
+        <option value="mudah">Mudah (1 op, positif)</option>
+        <option value="sedang">Sedang (2 op, positif)</option>
+      </select>
+
+      <div style="margin:12px auto 0;display:flex;gap:8px">
+        <button id="genBankBtn">Generasi Bank Soal</button>
+        <button id="startBtn" class="primary">Mulai Pemainan</button>
+      </div>
+
+      <div style="margin-top:12px" class="small">
+        <strong>Instruksi:</strong> Jawab soal menggunakan kalkulator di setiap panel pemain.
+        Setiap pemain mendapat 5 soal berbeda, jawaban benar membuat sepeda maju, salah mengurangi nyawa 25%.
+      </div>
+    </aside>
+
+    <section class="arena" id="arena" style="display:none">
+      <div class="track">
+        <div id="statusBanner" style="text-align:center;color:var(--accent);font-weight:800"></div>
+        <div class="players">
+          <!-- Player Left -->
+          <div class="panel" id="panelL">
+            <div class="head">
+              <div>
+                <div style="font-size:14px">Player Kiri</div>
+                <div class="score" id="scoreL">0</div>
+              </div>
+              <div style="width:120px">
+                <div class="small">Nyawa</div>
+                <div class="life"><i id="lifeL" style="width:100%"></i></div>
+              </div>
+            </div>
+
+            <div class="posTrack" id="posL" aria-hidden>
+              <div class="bike" id="bikeL" style="left:6px">
+                <div class="icon">🚲</div>
+                <div class="small">Kiri</div>
+              </div>
+              <div class="finishLine"></div>
+              <div class="flag">🏁</div>
+            </div>
+
+            <div class="question" id="qL">--</div>
+            <div class="infoRow"><div id="numL">1/5</div><div id="timeL">0.00s</div></div>
+
+            <div class="inputField">
+              <div id="inputL" style="flex:1; text-align:left; padding-left:8px"> </div>
+            </div>
+
+            <div class="calc" id="calcL"></div>
+            <div class="feedback" id="fbL"></div>
+          </div>
+
+          <!-- Player Right -->
+          <div class="panel" id="panelR">
+            <div class="head">
+              <div>
+                <div style="font-size:14px">Player Kanan</div>
+                <div class="score" id="scoreR">0</div>
+              </div>
+              <div style="width:120px">
+                <div class="small">Nyawa</div>
+                <div class="life"><i id="lifeR" style="width:100%"></i></div>
+              </div>
+            </div>
+
+            <div class="posTrack" id="posR" aria-hidden>
+              <div class="bike" id="bikeR" style="left:6px">
+                <div class="icon">🚲</div>
+                <div class="small">Kanan</div>
+              </div>
+              <div class="finishLine"></div>
+              <div class="flag">🏁</div>
+            </div>
+
+            <div class="question" id="qR">--</div>
+            <div class="infoRow"><div id="numR">1/5</div><div id="timeR">0.00s</div></div>
+
+            <div class="inputField">
+              <div id="inputR" style="flex:1; text-align:left; padding-left:8px"> </div>
+            </div>
+
+            <div class="calc" id="calcR"></div>
+            <div class="feedback" id="fbR"></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;align-items:center;justify-content:space-between">
+        <div id="gameInfo" class="small">Mode: - | Tingkat: -</div>
+        <div style="display:flex;gap:8px">
+          <button id="restartBtn">Main Lagi</button>
+          <button id="toMenuBtn">Menu</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <div>Creator: <strong>alanhermanto</strong></div>
+    <div class="small">Responsive · Fullscreen friendly</div>
+  </footer>
+</div>
+
+<!-- Countdown & Winner Modal -->
+<div id="overlay" style="display:none;position:fixed;inset:0;align-items:center;justify-content:center;z-index:50;pointer-events:none">
+  <div id="countdown" style="pointer-events:auto;font-size:64px;color:#fff;font-weight:900;text-align:center"></div>
+</div>
+
+<div id="winnerModal" style="display:none" class="modal">
+  <div class="modalCard">
+    <div class="trophy">🏆</div>
+    <div style="font-size:22px;font-weight:800;margin-top:8px">Selamat</div>
+    <div id="winnerName" style="font-size:18px;margin-top:8px"></div>
+    <div style="margin:12px auto 0;display:flex;gap:8px;justify-content:center">
+      <button id="playAgainBtn" class="primary">Main Lagi</button>
+      <button id="menuBtn2">Menu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ===== Helpers =====
+  const $ = (s) => document.querySelector(s);
+  const randInt = (a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+  function clamp(n,min,max){return Math.min(max,Math.max(min,n))}
+  function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+  // =====UI refs=====
+  const arena = $('#arena'), menuPanel = $('#menuPanel'), overlay = $('#overlay'), countdownEl = $('#countdown');
+  const modeSelect = $('#modeSelect'), diffSelect = $('#diffSelect');
+  const startBtn = $('#startBtn'), genBankBtn = $('#genBankBtn');
+  const statusBanner = $('#statusBanner');
+
+  // Players
+  const pl = {
+    L: {
+      scoreEl: $('#scoreL'), lifeEl: $('#lifeL'), qEl: $('#qL'), numEl: $('#numL'), timeEl: $('#timeL'), inputEl: $('#inputL'),
+      fb: $('#fbL'), bike: $('#bikeL'), posTrack: $('#posL'), calc: $('#calcL'), name: 'Player Kiri'
+    },
+    R: {
+      scoreEl: $('#scoreR'), lifeEl: $('#lifeR'), qEl: $('#qR'), numEl: $('#numR'), timeEl: $('#timeR'), inputEl: $('#inputR'),
+      fb: $('#fbR'), bike: $('#bikeR'), posTrack: $('#posR'), calc: $('#calcR'), name: 'Player Kanan'
+    }
+  };
+
+  const winnerModal = $('#winnerModal'), winnerName = $('#winnerName'), playAgainBtn = $('#playAgainBtn'), menuBtn2 = $('#menuBtn2');
+
+  // ===== Game state =====
+  let questionBank = [];
+  let bankSize = 20; // default for non-pemanasan
+  let gameState = null; // hold players data & timers
+
+  // ===== Generate bank of questions =====
+  function generateBank(mode, diff, size){
+    const arr = [];
+    const opsByMode = (m) => {
+      if(m==='tambah') return ['+'];
+      if(m==='kurang') return ['-'];
+      if(m==='kali') return ['*'];
+      if(m==='bagi') return ['/'];
+      return ['+','-','*','/'];
+    };
+    const opsSet = opsByMode(mode);
+    let opsCount = (diff==='mudah') ? 1 : 2;
+    // pemanasan: force 1 op, positive 1-digit numbers
+    if(diff === 'pemanasan'){ opsCount = 1; }
+    while(arr.length < size){
+      let count = opsCount;
+      if(mode==='campuran' && opsCount===2 && Math.random()<0.35) count = 3;
+      const parts = [];
+      for(let i=0;i<count+1;i++){
+        let digits;
+        if(diff === 'pemanasan'){
+          digits = randInt(1,9);
+        } else {
+          digits = (Math.random()<0.5)?randInt(1,9):randInt(10,99);
+        }
+        parts.push(String(digits));
+      }
+      const ops = [];
+      for(let i=0;i<count;i++){
+        ops.push( opsSet[Math.floor(Math.random()*opsSet.length)] );
+      }
+      let expr = '';
+      for(let i=0;i<parts.length;i++){
+        expr += parts[i];
+        if(i<ops.length) expr += ops[i];
+      }
+      if(Math.random()<0.25 && count>=2){
+        const idx = Math.floor(Math.random()*(parts.length-1));
+        const tokens = expr.split(/([+\-*/])/);
+        let newExpr = '';
+        for(let t=0;t<tokens.length;t++){
+          if(t===idx*2) newExpr += '(';
+          newExpr += tokens[t];
+          if(t===idx*2+2) newExpr += ')';
+        }
+        expr = newExpr;
+      }
+      if(/\/\s*0/.test(expr)) continue;
+      const ans = safeEval(expr);
+      if(typeof ans !== 'number' || !isFinite(ans)) continue;
+      // Pastikan hasilnya tidak negatif
+      if(ans < 0) continue;
+      const normAns = Math.round(ans*1000)/1000;
+      arr.push({expr: expr, ans: normAns});
+    }
+    const uniq = [];
+    const seen = new Set();
+    for(const q of arr){
+      if(!seen.has(q.expr)){
+        uniq.push(q);
+        seen.add(q.expr);
+      }
+      if(uniq.length>=size) break;
+    }
+    return uniq;
+  }
+
+  // ===== Safe evaluator (supports ^, √, %, , decimal comma) =====
+  function transformExpr(s){
+    if(!s) return '';
+    s = s.replace(/×|x/g,'*').replace(/÷/g,'/').replace(/,/g,'.');
+    s = s.replace(/√\s*\(/g,'Math.sqrt(');
+    s = s.replace(/√/g,'Math.sqrt');
+    s = s.replace(/\^/g,'**');
+    s = s.replace(/(\d+(\.\d+)?)\s*%/g,'($1/100)');
+    return s;
+  }
+
+  function safeEval(s){
+    try{
+      const t = transformExpr(s);
+      const val = Function('"use strict";return ('+t+')')();
+      return (typeof val === 'number') ? val : NaN;
+    }catch(e){
+      return NaN;
+    }
+  }
+
+  // ===== UI: calculator render =====
+  const calcBtns = [
+    '7','8','9','(',')',
+    '4','5','6','%','√',
+    '1','2','3','^','÷',
+    '0',',','.','-','×',
+    'C','⌫','+','Enter'
+  ];
+  function renderCalcFor(playerKey){
+    const container = pl[playerKey].calc;
+    container.innerHTML = '';
+    calcBtns.forEach(label=>{
+      if(!label){ container.appendChild(document.createElement('div')); return; }
+      const btn = document.createElement('button');
+      btn.textContent = label;
+      if(label==='Enter'){
+        btn.classList.add('span-2');
+        btn.classList.add('primary');
+      }
+      btn.addEventListener('pointerdown',(e)=>{
+        e.preventDefault();
+        lastActivePlayer = playerKey;
+        if(label==='C'){ setInput(playerKey,''); return; }
+        if(label==='⌫'){ setInput(playerKey, pl[playerKey].inputValue.slice(0,-1)); return; }
+        if(label==='Enter'){ submitAnswer(playerKey); return; }
+        let ch = label;
+        if(label==='×') ch='*';
+        if(label==='÷') ch='/';
+        if(label===',') ch=',';
+        if(label==='√') ch='√';
+        setInput(playerKey, (pl[playerKey].inputValue||'') + ch);
+      });
+      container.appendChild(btn);
+    });
+  }
+
+  function setInput(k,val){
+    pl[k].inputValue = val;
+    pl[k].inputEl.textContent = val || ' ';
+  }
+
+  // ===== Game flow =====
+  function prepareGame(){
+    const size = (diffSelect.value === 'pemanasan') ? 15 : bankSize;
+    questionBank = generateBank(modeSelect.value, diffSelect.value, size);
+    statusBanner.textContent = `Bank soal dibuat: ${questionBank.length} soal (${modeSelect.value} - ${diffSelect.value})`;
+  }
+
+  function initGame(){
+    const pool = shuffle([...questionBank]);
+    const qL = pool.splice(0,5);
+    const qR = pool.splice(0,5);
+    gameState = {
+      mode: modeSelect.value,
+      diff: diffSelect.value,
+      players: {
+        L: { name: pl.L.name, score:0, life:100, questions:qL, idx:0, startTime:0, elapsed:0, finishedAt:null },
+        R: { name: pl.R.name, score:0, life:100, questions:qR, idx:0, startTime:0, elapsed:0, finishedAt:null }
+      },
+      running:false,
+      timers:{}
+    };
+    for(const k of ['L','R']){
+      pl[k].scoreEl.textContent = '0';
+      pl[k].lifeEl.style.width = '100%';
+      pl[k].fb.textContent = '';
+      pl[k].qEl.textContent = '--';
+      pl[k].numEl.textContent = '1/5';
+      pl[k].timeEl.textContent = '0.00s';
+      pl[k].bike.style.transform = `translateX(0px)`;
+      setInput(k,'');
+      renderCalcFor(k);
+    }
+    $('#gameInfo').textContent = `Mode: ${gameState.mode} | Tingkat: ${gameState.diff}`;
+    menuPanel.style.display = 'none';
+    arena.style.display = 'block';
+    overlay.style.display = 'flex';
+    countdownSequence(()=>startRound());
+  }
+
+  // Countdown 3-2-1-MULAI!
+  function countdownSequence(cb){
+    overlay.style.display = 'flex';
+    let seq = ['3','2','1','MULAI!'];
+    countdownEl.style.fontSize='72px';
+    let i=0;
+    const t = setInterval(()=>{
+      countdownEl.textContent = seq[i];
+      i++;
+      if(i>=seq.length){
+        clearInterval(t);
+        setTimeout(()=>{ overlay.style.display='none'; countdownEl.textContent=''; cb && cb(); },250);
+      }
+    },700);
+  }
+
+  function startRound(){
+    gameState.running = true;
+    for(const k of ['L','R']){
+      const p = gameState.players[k];
+      p.startTime = Date.now();
+      p.interval = setInterval(()=>{
+        p.elapsed = (Date.now()-p.startTime)/1000;
+        pl[k].timeEl.textContent = p.elapsed.toFixed(2)+'s';
+      },100);
+      showQuestionFor(k);
+    }
+  }
+
+  function showQuestionFor(k){
+    const p = gameState.players[k];
+    const cur = p.questions[p.idx];
+    pl[k].qEl.textContent = cur ? cur.expr : '--';
+    pl[k].numEl.textContent = `${p.idx+1}/5`;
+    pl[k].fb.textContent = '';
+    setInput(k,'');
+    updatePosition(k);
+    updateStatusColors();
+  }
+
+  function updatePosition(k){
+    const p = gameState.players[k];
+    const progress = (p.score/5);
+    const track = pl[k].posTrack.getBoundingClientRect().width || 300;
+    const x = Math.round(progress*(track-100));
+    pl[k].bike.style.transform = `translateX(${x}px)`;
+  }
+
+  function submitAnswer(k){
+    if(!gameState || !gameState.running) return;
+    const pState = gameState.players[k];
+    const q = pState.questions[pState.idx];
+    if(!q) return;
+    const userRaw = pl[k].inputValue || '';
+    const userVal = safeEval(userRaw);
+    if(isNaN(userVal)){ pl[k].fb.textContent = 'Format jawaban tidak valid'; pl[k].fb.className='feedback bad'; return; }
+    const diff = Math.abs(userVal - q.ans);
+    const ok = diff < 0.001;
+    if(ok){
+      pState.score += 1;
+      pl[k].scoreEl.textContent = pState.score;
+      pl[k].fb.textContent = 'HEBAT!';
+      pl[k].fb.className='feedback good';
+      pState.idx += 1;
+      if(pState.score>=5){
+        pState.finishedAt = Date.now();
+      }
+    }else{
+      pState.life -= 25;
+      pState.life = clamp(pState.life, 0, 100);
+      pl[k].lifeEl.style.width = pState.life + '%';
+      pl[k].fb.textContent = 'Coba lagi!';
+      pl[k].fb.className='feedback bad';
+    }
+    updatePosition(k);
+    showQuestionFor(k);
+    checkGameEnd();
+  }
+
+  function checkGameEnd(){
+    const a = gameState.players.L, b = gameState.players.R;
+    if(a.life<=0 || b.life<=0) return endGame();
+    if(a.score>=5 || b.score>=5) return endGame();
+  }
+
+  function determineWinner(){
+    const a = gameState.players.L, b = gameState.players.R;
+    if(a.life<=0 && b.life>0) return 'R';
+    if(b.life<=0 && a.life>0) return 'L';
+    const aDone = a.score>=5, bDone = b.score>=5;
+    if(aDone && !bDone) return 'L';
+    if(bDone && !aDone) return 'R';
+    if(aDone && bDone){
+      return (a.finishedAt && b.finishedAt) ? (a.finishedAt <= b.finishedAt ? 'L':'R') : (a.score>=b.score?'L':'R');
+    }
+    if(a.score > b.score) return 'L';
+    if(b.score > a.score) return 'R';
+    const at = a.elapsed || 9999, bt = b.elapsed || 9999;
+    if(at < bt) return 'L';
+    if(bt < at) return 'R';
+    return null;
+  }
+
+  function endGame(){
+    gameState.running = false;
+    for(const k of ['L','R']){
+      const p = gameState.players[k];
+      clearInterval(p.interval);
+    }
+    const winKey = determineWinner();
+    if(winKey){
+      const winner = gameState.players[winKey];
+      winnerName.textContent = `${winner.name} (Skor: ${winner.score})`;
+    }else{
+      winnerName.textContent = `Seri!`;
+    }
+    winnerModal.style.display = 'flex';
+  }
+
+  // ===== UI interactions =====
+  genBankBtn.addEventListener('click',()=>{ prepareGame(); });
+  startBtn.addEventListener('click', ()=>{ prepareGame(); tryLockLandscape(); initGame(); });
+  $('#toMenuBtn').addEventListener('click', ()=>{ winnerModal.style.display='none'; arena.style.display='none'; menuPanel.style.display='block'; });
+  $('#playAgainBtn').addEventListener('click', ()=>{ winnerModal.style.display='none'; initGame(); });
+  $('#menuBtn2').addEventListener('click', ()=>{ winnerModal.style.display='none'; arena.style.display='none'; menuPanel.style.display='block'; document.documentElement.classList.remove('forceLandscape'); });
+  $('#restartBtn').addEventListener('click', ()=>{ initGame(); });
+
+  ['L','R'].forEach(k=>{
+    renderCalcFor(k);
+    pl[k].panelEl = (k==='L')?$('#panelL'):$('#panelR');
+    pl[k].inputValue='';
+    pl[k].panelEl.addEventListener('pointerdown',()=>{ lastActivePlayer=k; });
+  });
+
+  function updateStatusColors(){
+    const a = gameState ? gameState.players.L : null;
+    const b = gameState ? gameState.players.R : null;
+    if(!a || !b) return;
+    if(a.score > b.score){
+      pl.L.fb.className='feedback good'; pl.R.fb.className='feedback bad';
+      statusBanner.textContent = `${pl.L.name} unggul`;
+    }else if(b.score > a.score){
+      pl.R.fb.className='feedback good'; pl.L.fb.className='feedback bad';
+      statusBanner.textContent = `${pl.R.name} unggul`;
+    }else{
+      statusBanner.textContent = `Seimbang`;
+      pl.R.fb.className='feedback eq'; pl.L.fb.className='feedback eq';
+    }
+  }
+
+  // init a basic bank at load
+  prepareGame();
+
+  let lastActivePlayer = 'L';
+  function applyKeyToPlayer(k, key, code){
+    if(!gameState || !gameState.running) return;
+    if(key==='Enter'){ submitAnswer(k); return; }
+    if(key==='Backspace'){ setInput(k, (pl[k].inputValue||'').slice(0,-1)); return; }
+    if(key==='c' || key==='C'){ setInput(k,''); return; }
+    let ch = '';
+    if(/^[0-9]$/.test(key)) ch = key;
+    else if(key==='+'||key==='-'||key==='*'||key==='/'||key==='.'||key===','||key==='('||key===')'||key==='^') ch = key;
+    else if(code && code.startsWith('Numpad')){
+      const map = { NumpadAdd:'+', NumpadSubtract:'-', NumpadMultiply:'*', NumpadDivide:'/', NumpadDecimal:'.' };
+      ch = map[code] || (key.match(/^[0-9]$/)?key:'');
+    }
+    if(key.toLowerCase()==='v' && e.ctrlKey) return;
+    if(key==='√') ch='√';
+    if(ch){ setInput(k, (pl[k].inputValue||'') + ch); }
+  }
+  document.addEventListener('keydown',(e)=>{
+    if(e.key==='ArrowLeft') { lastActivePlayer='L'; return; }
+    if(e.key==='ArrowRight') { lastActivePlayer='R'; return; }
+    if(e.shiftKey && e.key==='Enter'){
+      applyKeyToPlayer('L','Enter',e.code);
+      applyKeyToPlayer('R','Enter',e.code);
+      return;
+    }
+    applyKeyToPlayer(lastActivePlayer, e.key, e.code);
+  });
+  document.addEventListener('keyup',()=>{});
+
+  window.addEventListener('resize',()=>{
+    if(gameState) updatePosition('L'), updatePosition('R');
+  });
+
+  function tryLockLandscape(){
+    const d = document.documentElement;
+    d.classList.add('forceLandscape');
+    d.classList.add('scaled80');
+    const fs = d.requestFullscreen || d.webkitRequestFullscreen || d.msRequestFullscreen;
+    if(fs) { try{ fs.call(d); }catch(e){} }
+    if(screen.orientation && screen.orientation.lock){
+      try{ screen.orientation.lock('landscape'); }catch(e){}
+    }
+  }
+
+  document.documentElement.classList.add('scaled80');
+
+</script>
+</body>
+</html>
